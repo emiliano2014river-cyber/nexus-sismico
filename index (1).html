@@ -1,0 +1,761 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS SÍSMICO — MONITOR NACIONAL</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #07111f;
+    color: #eaf2ff;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    background: #10243c;
+    padding: 18px;
+    text-align: center;
+    border-bottom: 2px solid #20c997;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 26px;
+    letter-spacing: 2px;
+}
+
+header p {
+    margin: 6px 0 0;
+    color: #9fb8d4;
+    font-size: 12px;
+}
+
+.info {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px;
+    background: #0c1b2c;
+}
+
+.panel {
+    background: #132941;
+    padding: 12px;
+    border-radius: 8px;
+    flex: 1;
+    min-width: 130px;
+    text-align: center;
+}
+
+.panel small { color: #9fb8d4; }
+
+.panel strong {
+    display: block;
+    font-size: 20px;
+    margin-top: 5px;
+}
+
+#estado { color: #20c997; }
+
+.contenedor { padding: 12px; }
+
+#map {
+    width: 100%;
+    height: 430px;
+    border-radius: 10px;
+    border: 1px solid #294761;
+}
+
+.seccion {
+    margin-top: 16px;
+    background: #10243c;
+    border-radius: 10px;
+    padding: 15px;
+}
+
+h2 {
+    font-size: 17px;
+    margin-top: 0;
+}
+
+.evento {
+    background: #172f49;
+    padding: 12px;
+    margin-top: 9px;
+    border-radius: 7px;
+    border-left: 4px solid #339af0;
+    font-size: 13px;
+}
+
+.evento strong { font-size: 16px; }
+
+.leyenda {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+.color-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+}
+
+.punto {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.controles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.boton {
+    border: 0;
+    border-radius: 7px;
+    padding: 14px 10px;
+    font-weight: bold;
+    font-size: 12px;
+    cursor: pointer;
+    color: white;
+}
+
+.boton:active { transform: scale(.97); }
+
+.verde { background: #087f5b; }
+.azul { background: #1864ab; }
+.naranja { background: #d9480f; }
+.rojo { background: #c92a2a; }
+
+.estado-audio {
+    background: #172f49;
+    padding: 12px;
+    border-radius: 7px;
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+#audioEstado { color: #ffd43b; font-weight: bold; }
+
+.nota {
+    font-size: 11px;
+    color: #9fb8d4;
+    line-height: 1.6;
+    margin-top: 12px;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #8da6c2;
+    font-size: 11px;
+    line-height: 1.8;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>NEXUS SÍSMICO</h1>
+    <p>SISTEMA NACIONAL DE MONITOREO SÍSMICO</p>
+    <p>REPÚBLICA DE ANTARESIA</p>
+</header>
+
+<div class="info">
+
+    <div class="panel">
+        <small>ESTADO DEL SISTEMA</small>
+        <strong id="estado">INICIANDO</strong>
+    </div>
+
+    <div class="panel">
+        <small>SISMOS REGISTRADOS</small>
+        <strong id="total">0</strong>
+    </div>
+
+    <div class="panel">
+        <small>HORA LOCAL</small>
+        <strong id="reloj">--:--:--</strong>
+    </div>
+
+    <div class="panel">
+        <small>ÚLTIMA ACTUALIZACIÓN</small>
+        <strong id="actualizacion">Pendiente</strong>
+    </div>
+
+</div>
+
+<div class="contenedor">
+
+    <section class="seccion">
+        <h2>MAPA SÍSMICO NACIONAL</h2>
+        <div id="map"></div>
+    </section>
+
+    <section class="seccion">
+        <h2>ESCALA DE MAGNITUDES</h2>
+
+        <div class="leyenda">
+            <div class="color-item"><span class="punto" style="background:#A5D8FF"></span>M 1.0 – 1.9</div>
+            <div class="color-item"><span class="punto" style="background:#339AF0"></span>M 2.0 – 2.9</div>
+            <div class="color-item"><span class="punto" style="background:#20C997"></span>M 3.0 – 3.9</div>
+            <div class="color-item"><span class="punto" style="background:#A9D83A"></span>M 4.0 – 4.9</div>
+            <div class="color-item"><span class="punto" style="background:#FFD43B"></span>M 5.0 – 5.9</div>
+            <div class="color-item"><span class="punto" style="background:#FF922B"></span>M 6.0 – 6.9</div>
+            <div class="color-item"><span class="punto" style="background:#F76707"></span>M 7.0 – 7.9</div>
+            <div class="color-item"><span class="punto" style="background:#FA5252"></span>M 8.0 – 8.9</div>
+            <div class="color-item"><span class="punto" style="background:#862E9C"></span>M 9.0 o más</div>
+        </div>
+    </section>
+
+    <section class="seccion">
+
+        <h2>SISTEMA DE NOTIFICACIONES SONORAS</h2>
+
+        <div class="estado-audio">
+            ESTADO DEL AUDIO:
+            <span id="audioEstado">DESACTIVADO</span>
+            <br>
+            <span id="audioDetalle">
+                Activa el audio para habilitar las notificaciones.
+            </span>
+        </div>
+
+        <div class="controles">
+
+            <button class="boton verde" id="activarAudio">
+                ACTIVAR SONIDO
+            </button>
+
+            <button class="boton azul" id="probarLeve">
+                PROBAR SISMO LEVE
+            </button>
+
+            <button class="boton naranja" id="probarFuerte">
+                PROBAR SISMO FUERTE
+            </button>
+
+            <button class="boton rojo" id="probarSimulacro">
+                INICIAR SIMULACRO
+            </button>
+
+        </div>
+
+        <p class="nota">
+            Los sonidos de prueba son demostraciones locales.
+            Las notificaciones automáticas dependen de la recepción
+            de nuevos registros del catálogo sísmico.
+            No representan alertamiento temprano oficial.
+        </p>
+
+    </section>
+
+    <section class="seccion">
+        <h2>CATÁLOGO DE EVENTOS SÍSMICOS</h2>
+
+        <div id="catalogo">
+            Esperando información sísmica...
+        </div>
+    </section>
+
+</div>
+
+<footer>
+    NEXUS SÍSMICO<br>
+    Sistema Nacional de Monitoreo Sísmico<br>
+    PROYECTO CIENTÍFICO Y TECNOLÓGICO DE LA
+    REPÚBLICA DE ANTARESIA<br>
+    Ciencia · Prevención · Monitoreo sísmico<br>
+    Plataforma informativa independiente.<br>
+    No sustituye los sistemas oficiales de alerta sísmica.
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+// =====================================
+// RELOJ
+// =====================================
+
+function actualizarReloj() {
+
+    const ahora = new Date();
+
+    document.getElementById("reloj").textContent =
+        ahora.toLocaleTimeString("es-MX", {
+            hour12: false,
+            timeZone: "America/Mexico_City"
+        });
+}
+
+actualizarReloj();
+setInterval(actualizarReloj, 1000);
+
+
+// =====================================
+// SISTEMA DE AUDIO
+// =====================================
+
+let audioContext = null;
+let audioActivo = false;
+
+function actualizarEstadoAudio(texto, detalle) {
+
+    document.getElementById("audioEstado").textContent = texto;
+    document.getElementById("audioDetalle").textContent = detalle;
+}
+
+async function activarAudio() {
+
+    try {
+
+        if (!audioContext) {
+
+            const AudioContextClass =
+                window.AudioContext || window.webkitAudioContext;
+
+            if (!AudioContextClass) {
+                throw new Error("Audio no compatible");
+            }
+
+            audioContext = new AudioContextClass();
+        }
+
+        if (audioContext.state === "suspended") {
+            await audioContext.resume();
+        }
+
+        audioActivo = audioContext.state === "running";
+
+        if (!audioActivo) {
+            throw new Error("No se pudo iniciar el audio");
+        }
+
+        actualizarEstadoAudio(
+            "ACTIVO",
+            "Sistema preparado para notificaciones sonoras."
+        );
+
+        document.getElementById("activarAudio").textContent =
+            "AUDIO ACTIVADO";
+
+        reproducirTono(660, 0, 0.18, 0.18);
+
+    } catch (error) {
+
+        console.error(error);
+
+        actualizarEstadoAudio(
+            "ERROR",
+            "No fue posible activar el audio."
+        );
+    }
+}
+
+
+// Generador de tonos
+
+function reproducirTono(frecuencia, retraso, duracion, volumen) {
+
+    if (!audioActivo || !audioContext) return;
+
+    const inicio = audioContext.currentTime + retraso;
+
+    const oscilador = audioContext.createOscillator();
+    const ganancia = audioContext.createGain();
+
+    oscilador.type = "sine";
+    oscilador.frequency.setValueAtTime(frecuencia, inicio);
+
+    ganancia.gain.setValueAtTime(0.001, inicio);
+
+    ganancia.gain.exponentialRampToValueAtTime(
+        volumen,
+        inicio + 0.025
+    );
+
+    ganancia.gain.setValueAtTime(
+        volumen,
+        inicio + duracion * 0.65
+    );
+
+    ganancia.gain.exponentialRampToValueAtTime(
+        0.001,
+        inicio + duracion
+    );
+
+    oscilador.connect(ganancia);
+    ganancia.connect(audioContext.destination);
+
+    oscilador.start(inicio);
+    oscilador.stop(inicio + duracion + 0.03);
+}
+
+
+// =====================================
+// SONIDO SISMO LEVE
+// =====================================
+
+function sonidoSismoLeve() {
+
+    if (!audioActivo) return;
+
+    reproducirTono(660, 0, 0.22, 0.25);
+    reproducirTono(880, 0.30, 0.22, 0.25);
+}
+
+
+// =====================================
+// SONIDO SISMO FUERTE
+// =====================================
+
+function sonidoSismoFuerte() {
+
+    if (!audioActivo) return;
+
+    // Aviso informativo de registro fuerte.
+    // No imita la señal oficial de SASMEX.
+
+    reproducirTono(880, 0, 0.30, 0.42);
+    reproducirTono(880, 0.40, 0.30, 0.42);
+    reproducirTono(1175, 0.85, 0.35, 0.42);
+    reproducirTono(1175, 1.35, 0.35, 0.42);
+    reproducirTono(880, 1.90, 0.45, 0.42);
+}
+
+
+// =====================================
+// SONIDO DE SIMULACRO
+// =====================================
+
+function sonidoSimulacro() {
+
+    if (!audioActivo) return;
+
+    // Secuencia propia de prueba.
+    // No reproduce una sirena oficial.
+
+    const repeticiones = 3;
+
+    for (let r = 0; r < repeticiones; r++) {
+
+        const base = r * 2.2;
+
+        reproducirTono(523, base, 0.35, 0.48);
+        reproducirTono(659, base + 0.45, 0.35, 0.48);
+        reproducirTono(784, base + 0.90, 0.35, 0.48);
+        reproducirTono(1046, base + 1.35, 0.55, 0.48);
+    }
+}
+
+
+// =====================================
+// BOTONES DE PRUEBA
+// =====================================
+
+document.getElementById("activarAudio")
+    .addEventListener("click", activarAudio);
+
+document.getElementById("probarLeve")
+    .addEventListener("click", () => {
+        if (!audioActivo) {
+            alert("Primero activa el sonido.");
+            return;
+        }
+        sonidoSismoLeve();
+    });
+
+document.getElementById("probarFuerte")
+    .addEventListener("click", () => {
+        if (!audioActivo) {
+            alert("Primero activa el sonido.");
+            return;
+        }
+        sonidoSismoFuerte();
+    });
+
+document.getElementById("probarSimulacro")
+    .addEventListener("click", () => {
+        if (!audioActivo) {
+            alert("Primero activa el sonido.");
+            return;
+        }
+        sonidoSimulacro();
+    });
+
+
+// =====================================
+// MAPA
+// =====================================
+
+const map = L.map("map").setView([23.6345, -102.5528], 5);
+
+L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+        attribution: "© OpenStreetMap contributors",
+        maxZoom: 18
+    }
+).addTo(map);
+
+const sismosLayer = L.layerGroup().addTo(map);
+
+
+// =====================================
+// COLORES POR MAGNITUD
+// =====================================
+
+function colorMagnitud(m) {
+
+    if (m < 2) return "#A5D8FF";
+    if (m < 3) return "#339AF0";
+    if (m < 4) return "#20C997";
+    if (m < 5) return "#A9D83A";
+    if (m < 6) return "#FFD43B";
+    if (m < 7) return "#FF922B";
+    if (m < 8) return "#F76707";
+    if (m < 9) return "#FA5252";
+
+    return "#862E9C";
+}
+
+
+// =====================================
+// CONTROL DE EVENTOS YA RECIBIDOS
+// =====================================
+
+let primeraCarga = true;
+
+const eventosConocidos = new Set();
+
+function identificadorSismo(sismo) {
+
+    return [
+        sismo.origen_utc || "",
+        sismo.lat || "",
+        sismo.lon || "",
+        sismo.magnitud || "",
+        sismo.referencia || sismo.localizacion || ""
+    ].join("|");
+}
+
+
+// =====================================
+// CARGA DE SISMOS
+// =====================================
+
+async function cargarSismos() {
+
+    const estado = document.getElementById("estado");
+    const catalogo = document.getElementById("catalogo");
+
+    try {
+
+        estado.textContent = "CONECTANDO";
+
+        const respuesta = await fetch(
+            "https://api.datosmexico.org/api/v1/sismos/recientes?limit=100",
+            { cache: "no-store" }
+        );
+
+        if (!respuesta.ok) {
+            throw new Error("Error HTTP " + respuesta.status);
+        }
+
+        const datos = await respuesta.json();
+
+        const lista = datos.sismos;
+
+        if (!Array.isArray(lista)) {
+            throw new Error("Formato de datos inesperado");
+        }
+
+        sismosLayer.clearLayers();
+
+        document.getElementById("total").textContent = lista.length;
+
+        catalogo.innerHTML = "";
+
+        if (lista.length === 0) {
+            catalogo.textContent = "No hay eventos disponibles.";
+        }
+
+        // Detectar eventos nuevos
+
+        const eventosNuevos = [];
+
+        lista.forEach(sismo => {
+
+            const id = identificadorSismo(sismo);
+
+            if (!eventosConocidos.has(id)) {
+
+                eventosConocidos.add(id);
+
+                if (!primeraCarga) {
+                    eventosNuevos.push(sismo);
+                }
+            }
+        });
+
+        // Primera carga: registrar historial sin emitir sonidos.
+        // Después: notificar únicamente registros nuevos.
+
+        if (!primeraCarga && audioActivo) {
+
+            eventosNuevos.forEach(sismo => {
+
+                const magnitud = Number(sismo.magnitud);
+
+                if (!Number.isFinite(magnitud)) return;
+
+                if (magnitud >= 5.0) {
+
+                    sonidoSismoFuerte();
+
+                    console.log(
+                        "NEXUS: nuevo registro fuerte M",
+                        magnitud
+                    );
+
+                } else {
+
+                    sonidoSismoLeve();
+
+                    console.log(
+                        "NEXUS: nuevo registro M",
+                        magnitud
+                    );
+                }
+            });
+        }
+
+        primeraCarga = false;
+
+        // Dibujar mapa y catálogo
+
+        lista.forEach((sismo, indice) => {
+
+            const magnitud = Number(sismo.magnitud);
+            const lat = Number(sismo.lat);
+            const lon = Number(sismo.lon);
+
+            if (
+                !Number.isFinite(magnitud) ||
+                !Number.isFinite(lat) ||
+                !Number.isFinite(lon) ||
+                lat < -90 || lat > 90 ||
+                lon < -180 || lon > 180
+            ) {
+                return;
+            }
+
+            const color = colorMagnitud(magnitud);
+
+            L.circleMarker([lat, lon], {
+
+                radius: 6 + Math.min(magnitud, 9),
+                fillColor: color,
+                color: "#ffffff",
+                weight: 1,
+                opacity: 1,
+                fillOpacity: 0.85
+
+            })
+            .bindPopup(
+                "<b>Magnitud: " + magnitud.toFixed(1) + "</b><br>" +
+                "Latitud: " + lat + "<br>" +
+                "Longitud: " + lon + "<br>" +
+                "Profundidad: " +
+                (sismo.profundidad_km ?? "No disponible") + " km"
+            )
+            .addTo(sismosLayer);
+
+            if (indice < 15) {
+
+                const elemento = document.createElement("div");
+                elemento.className = "evento";
+
+                const fecha = sismo.origen_utc
+                    ? new Date(sismo.origen_utc).toLocaleString("es-MX", {
+                        timeZone: "America/Mexico_City"
+                    })
+                    : "Fecha no disponible";
+
+                elemento.style.borderLeftColor = color;
+
+                const titulo = document.createElement("strong");
+
+                titulo.textContent = "M " + magnitud.toFixed(1);
+
+                const ubicacion = document.createElement("div");
+
+                ubicacion.textContent =
+                    sismo.referencia ||
+                    sismo.localizacion ||
+                    sismo.lugar ||
+                    "Ubicación no disponible";
+
+                const fechaTexto = document.createElement("div");
+
+                fechaTexto.textContent = fecha;
+
+                elemento.append(titulo, ubicacion, fechaTexto);
+
+                catalogo.appendChild(elemento);
+            }
+        });
+
+        estado.textContent = "EN LÍNEA";
+
+        document.getElementById("actualizacion").textContent =
+            new Date().toLocaleTimeString("es-MX", {
+                hour12: false,
+                timeZone: "America/Mexico_City"
+            });
+
+    } catch (error) {
+
+        console.error("Error NEXUS:", error);
+
+        estado.textContent = "SIN CONEXIÓN";
+
+        if (catalogo.textContent.includes("Esperando")) {
+
+            catalogo.textContent =
+                "No se pudo obtener información. Se intentará nuevamente.";
+        }
+    }
+}
+
+
+// =====================================
+// ACTUALIZACIÓN AUTOMÁTICA
+// =====================================
+
+cargarSismos();
+
+setInterval(cargarSismos, 60000);
+
+</script>
+
+</body>
+</html>             
+                            
